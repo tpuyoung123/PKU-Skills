@@ -10,6 +10,6 @@
 
 ## 使用方式
 
-把下面这段提示词发给你的 AI agent，让它自动部署本仓库中的 skill：
+把下面这段提示词发给你的 AI agent，让它自动部署本仓库中的全部 skill：
 
-> 请部署本仓库（https://github.com/tpuyoung123/PKU-Skills）中的 `exam2tex` skill：克隆仓库后，将 `exam2tex/` 目录安装到你的 skills 目录，安装 `exam2tex/scripts/requirements.txt` 中的 Python 依赖，确认 `xelatex`（TeX Live + ctex）可用，并验证能正常读取 `exam2tex/SKILL.md` 及其脚本后，告知我部署结果。
+> 请部署本仓库（https://github.com/tpuyoung123/PKU-Skills）中的全部 skill：克隆仓库后，将仓库中每个含 `SKILL.md` 的 skill 目录安装到你的 skills 目录，按各 skill 内的说明安装所需依赖并确认其外部工具可用，验证每个 skill 的 `SKILL.md` 及其脚本都能正常读取后，告知我部署结果。
