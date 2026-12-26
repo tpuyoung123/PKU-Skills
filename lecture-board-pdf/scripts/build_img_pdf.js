@@ -1,11 +1,12 @@
-// build_img_pdf.js — images-only blackboard PDF, A4 LANDSCAPE, 2 panels per page (stacked, scaled to fit).
-// No text/cover/TOC/header/footer. Ordered by lecture (date asc) then manifest n.
+// build_img_pdf.js — images-only blackboard PDF, A4 LANDSCAPE, 2 whole-board images per page (stacked, scaled to fit).
+// No text/cover/TOC/header/footer. Ordered by lecture (date asc) then time asc.
+// Reads refined board images from $OUT_DIR/板书_精编/<date>/ (manifest.json items + r_*/s_*.jpg).
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require('puppeteer-core');
 const ROOT = process.env.OUT_DIR || './outputs';
-const BLOCK = path.join(ROOT, '板书_分块');
-const OUT = process.argv[2] || path.join(ROOT, process.env.PDF_NAME || '板书分块.pdf');
+const BLOCK = path.join(ROOT, '板书_精编');
+const OUT = process.argv[2] || path.join(ROOT, process.env.PDF_NAME || '板书.pdf');
 const HTML = path.join(__dirname, 'imgbook.html');
 
 function jsize(f) {
@@ -18,15 +19,28 @@ function jsize(f) {
   }
   return null;
 }
+function timeKey(f) {
+  const m = (path.basename(f).match(/(\d{2})-(\d{2})-(\d{2})/) || []);
+  return m.length >= 4 ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
+}
 const items = [];
 for (const d of fs.readdirSync(BLOCK).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort()) {
-  let m = JSON.parse(fs.readFileSync(path.join(BLOCK, d, 'manifest.json'), 'utf8'));
-  const arr = (Array.isArray(m) ? m : m.items).slice().sort((a, b) => a.n - b.n);
-  for (const it of arr) {
-    const p = path.join(BLOCK, d, it.file);
-    if (!fs.existsSync(p)) { console.error('missing', p); continue; }
-    const [w, h] = jsize(p);
-    items.push({ p, w, h });
+  const dir = path.join(BLOCK, d);
+  if (!fs.statSync(dir).isDirectory()) continue;
+  const names = new Set();
+  const mf = path.join(dir, 'manifest.json');
+  if (fs.existsSync(mf)) {
+    const m = JSON.parse(fs.readFileSync(mf, 'utf8'));
+    const arr = Array.isArray(m) ? m : (m.items || []);
+    for (const it of arr) if (it && it.file) names.add(it.file);
+  }
+  for (const f of fs.readdirSync(dir)) if (/^[rs]_\d+.*\.jpg$/.test(f)) names.add(f);
+  const files = [...names].filter(f => fs.existsSync(path.join(dir, f))).sort((a, b) => timeKey(a) - timeKey(b) || a.localeCompare(b, 'en', { numeric: true }));
+  for (const f of files) {
+    const p = path.join(dir, f);
+    const wh = jsize(p);
+    if (!wh) { console.error('skip (cannot read size)', p); continue; }
+    items.push({ p, w: wh[0], h: wh[1] });
   }
 }
 console.log('images:', items.length);

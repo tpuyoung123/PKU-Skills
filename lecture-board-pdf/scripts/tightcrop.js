@@ -2,7 +2,7 @@
 // usage: node tightcrop.js <src.jpg> <dst.jpg> [marginPx=28] [minWfrac=0.30]
 // Steps: downscale to 480w -> chalk-like mask (bright & low-saturation);
 // grid cells (12x6 px) with ink frac in [0.004,0.62] -> flag matrix;
-// drop cells on line-like rows/cols (occupancy >= 0.45 = panel dividers / frames) and border rows/cols;
+// drop cells on line-like rows/cols (occupancy >= 0.45 = board dividers / frames) and border rows/cols;
 // bbox of remaining cells -> expand by margin (native 1920-space) -> ffmpeg crop from full-res src.
 // prints JSON: {ok, src, dst, box:[x,y,w,h], inkBefore, inkAfter, gain, cells}
 const { spawnSync } = require('child_process');

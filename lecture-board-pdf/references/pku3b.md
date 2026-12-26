@@ -74,7 +74,7 @@ pku3b help v down                # 查看 video download 的全部选项
 ```
 - **回放 ID**：16 位十六进制字符串，从 `v ls` 列表里复制。
 - `video download` 选项：`<ID>`（必填）；`--all-term`（按全学期查 ID）；`-o/--outdir`（输出目录，相对路径可用，默认当前目录）；`-j/--jobs`（分片下载并发，默认 4）；`--cache-dir`；`--config`。`video` 级选项 `-f/--force`（放子命令前，如 `pku3b v -f down <ID>`）、`--otp-code`、`--config`、`--cache-dir` 对子命令同样生效。
-- 产物 mp4 命名含课程名与日期，**后续 Stage 1–10 按文件名里的 `YYYY-MM-DD` 识别讲次** → `REPLAY_DIR` 里保持原文件名（或至少保留日期）。
+- 产物 mp4 命名含课程名与日期，**后续 Stage 1–9 按文件名里的 `YYYY-MM-DD` 识别讲次** → `REPLAY_DIR` 里保持原文件名（或至少保留日期）。
 - **下载直连，不走代理**：运行前不要设 `HTTP_PROXY/HTTPS_PROXY/ALL_PROXY`（有的话先 `unset`）。
 - 批量下载（本 skill 脚本，逐讲清分片 + 结尾清 cache）：
 ```bash

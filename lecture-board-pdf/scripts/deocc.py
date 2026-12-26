@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-# deocc.py — 板书图片去人物遮挡：按「内容时代窗口」抽帧 → 时域中值 → 生成干净整板 → 替换分块面板 p_*。
+# deocc.py — 板书图片去人物遮挡：按「内容时代窗口」抽帧 → 时域中值 → 生成干净整板 → 替换精编整板图。
 #
 # 用法:
 #   python deocc.py <date> [--apply] [--step 8] [--min-frames 8] [--max-win 1800]
@@ -15,8 +15,7 @@
 #      - 否则选 d <= min_d + max(2.0, 0.5*min_d) 的帧（内容与目标一致）；
 #      - 选帧数 < min_frames(8) → 跳过；超过 120 帧等间隔采样到 ≤120 帧；最后逐像素取中值。
 #   4) 输出 OUT/去遮挡/<date>/<label>_clean.jpg（1920×h 干净整板）+ report.json 统计。
-#   5) --apply: 把 板书_分块/<date>/ 中 src_label==该 label 的 p_* 替换为从干净整板按同一几何切出的面板
-#      （X1=590, X2=1320, relY=361-y0）；原图备份到 OUT/去遮挡/<date>/orig/<pfile>。
+#   5) --apply: 用干净整板（1920×h）替换 板书_精编/<date>/<r_file>；原图备份到 OUT/去遮挡/<date>/orig/<r_file>。
 #
 # 环境变量: OUT_DIR / WORK_DIR / REPLAY_DIR（默认相对目录 ./outputs、./work、./replays）
 import os, sys, json, glob, subprocess, math, shutil
@@ -26,13 +25,6 @@ import cv2
 OUT = os.environ.get('OUT_DIR', './outputs')
 WORK = os.environ.get('WORK_DIR', './work')
 REC = os.environ.get('REPLAY_DIR', './replays')
-X1, X2, YABS = 590, 1320, 361
-POS = ['LU', 'CU', 'RU', 'LL', 'CL', 'RL']
-
-
-def tsec(s):
-    h, m, sec = [int(x) for x in s.split('-')]
-    return h * 3600 + m * 60 + sec
 
 
 def hms(t):
@@ -95,9 +87,6 @@ def main():
 
     bm = json.load(open(os.path.join(OUT, '板书', date, 'manifest.json'), encoding='utf8'))
     y0, h = bm['crop']['y0'], bm['crop']['h']
-    relY = YABS - y0
-    cols = [(0, X1), (X1, X2), (X2, 1920)]
-    rows = [(0, relY), (relY, h)]
 
     rm = json.load(open(os.path.join(OUT, '板书_精编', date, 'manifest.json'), encoding='utf8'))
     items = rm['items'] if isinstance(rm, dict) else rm
@@ -116,11 +105,7 @@ def main():
     video = vids[0]
     fdir = sample_frames(date, video, y0, h, step)
     files = sorted(glob.glob(os.path.join(fdir, 'f_*.jpg')))
-    print(f'{date}: sampled frames={len(files)} (step={step}s), y0={y0} h={h} relY={relY}', flush=True)
-
-    # panels manifest for --apply
-    pm_path = os.path.join(OUT, '板书_分块', date, 'manifest.json')
-    pm = json.load(open(pm_path, encoding='utf8')) if os.path.exists(pm_path) else []
+    print(f'{date}: sampled frames={len(files)} (step={step}s), y0={y0} h={h}', flush=True)
 
     report = {'date': date, 'crop': {'y0': y0, 'h': h}, 'step': step, 'items': []}
     for it in items:
@@ -176,30 +161,21 @@ def main():
         rec.update({'n_used': len(sel), 'ghost_frac': round(ghost_frac, 4),
                     'sel_time': [hms(sel[0] * step), hms(sel[-1] * step)]})
         imwrite_u(os.path.join(out_date, f'{label}_clean.jpg'), med)
-        # replace panels with src_label == label
+        # replace refined whole-board image r_* with the clean board
         replaced = []
         if apply_repl:
-            for p in pm:
-                if p.get('src_label') == label and p.get('pos') in POS:
-                    pi = POS.index(p['pos']); r_, c_ = pi // 3, pi % 3
-                    xa, xb = cols[c_]; ya, yb = rows[r_]
-                    ww = max(16, ((xb - xa) // 2) * 2); hh = max(16, ((yb - ya) // 2) * 2)  # 与 panel_split 一致：偶数取整
-                    crop = med[ya:ya + hh, xa:xa + ww]
-                    pf = os.path.join(OUT, '板书_分块', date, p['file'])
-                    if not os.path.exists(pf):
-                        continue
-                    orig = imread_u(pf)
-                    if orig is None or orig.shape[:2] != crop.shape[:2]:
-                        rec.setdefault('warn', []).append(f'dim mismatch {p["file"]}: {None if orig is None else orig.shape[:2]} vs {crop.shape[:2]}')
-                        continue
-                    bak = os.path.join(out_date, 'orig', p['file'])
-                    if not os.path.exists(bak):
-                        os.makedirs(os.path.dirname(bak), exist_ok=True)
-                        shutil.copyfile(pf, bak)
-                    imwrite_u(pf, crop)
-                    replaced.append(p['file'])
+            rf = os.path.join(OUT, '板书_精编', date, fname)
+            if os.path.exists(rf):
+                bak = os.path.join(out_date, 'orig', fname)
+                if not os.path.exists(bak):
+                    os.makedirs(os.path.dirname(bak), exist_ok=True)
+                    shutil.copyfile(rf, bak)
+                imwrite_u(rf, med)
+                replaced.append(fname)
+            else:
+                rec.setdefault('warn', []).append(f'missing refined file {fname}')
         rec['replaced'] = replaced
-        rec['status'] = 'ok' if not apply_repl else ('replaced ' + str(len(replaced)) + ' p')
+        rec['status'] = 'ok' if not apply_repl else ('replaced ' + str(len(replaced)) + ' file')
         report['items'].append(rec)
         print(label, rec['status'], 'min_d=%.2f thr=%.2f sel=%d ghost=%.4f win=%s..%s sel=%s..%s' % (
             min_d, thr, rec.get('n_used', 0), ghost_frac, rec['window'][0], rec['window'][1],

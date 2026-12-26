@@ -1,12 +1,12 @@
 ---
 name: lecture-board-pdf
-description: 从北大教学网课程回放（pku3b video）全流程整理课程：批量下载回放 → 语音转写 → 转写核查与重听回填 → 6 类文本分类（课程讲解 / 互动思考 / 作业计划 / 考试考核 / 课程事务 / 其他）→ 课程讲解整理版与存疑处理 → I 帧关键帧 → 黑板板书快照 → 精编去重与覆盖审计 → 3×2 物理黑板分块与顺序检查 → 时域中值去遮挡（可选）→ 横向纯图片板书 PDF（可附带图注版 / 其他内容文档）。Use when the user wants to download lecture replays, transcribe/clean transcripts, classify lecture vs notices, extract blackboard images, de-occlude boards, or build a board-notes image PDF.
+description: 从北大教学网课程回放（pku3b video）全流程整理课程：批量下载回放 → 语音转写 → 转写核查与重听回填 → 6 类文本分类（课程讲解 / 互动思考 / 作业计划 / 考试考核 / 课程事务 / 其他）→ 课程讲解整理版与存疑处理 → I 帧关键帧 → 黑板板书快照 → 精编去重与覆盖审计 → 时域中值去遮挡（可选）→ 横向纯图片板书 PDF（可附带图注版 / 其他内容文档）。Use when the user wants to download lecture replays, transcribe/clean transcripts, classify lecture vs notices, extract blackboard images, de-occlude boards, or build a board-notes image PDF.
 ---
 
-# Lecture Board PDF — 课程回放 → 转写整理 + 黑板板书分块图片 PDF
+# Lecture Board PDF — 课程回放 → 转写整理 + 黑板板书图片 PDF
 
-把教学网 1080p 课程回放（教室实拍黑板 + 投影）整理为：① 清洗后的**课程讲解文稿**；② 一册**纯图片 PDF**（每页 2 块板书面板、横向 A4、无文字）。
-全流程 11 个阶段（0 下载 → 1 音频/转写 → 2 转写核查与重听回填 → 3 文本分类 → 4 讲解整理版与存疑处理 → 5 关键帧 → 6 板书快照 → 7 精编+覆盖审计 → 8 分块+顺序检查 → 9 去遮挡（可选）→ 10 纯图片 PDF + 归档）；可只跑到某个阶段。
+把教学网 1080p 课程回放（教室实拍黑板 + 投影）整理为：① 清洗后的**课程讲解文稿**；② 一册**纯图片 PDF**（每页 2 张板书图片、横向 A4、无文字）。
+全流程 10 个阶段（0 下载 → 1 音频/转写 → 2 转写核查与重听回填 → 3 文本分类 → 4 讲解整理版与存疑处理 → 5 关键帧 → 6 板书快照 → 7 精编+覆盖审计 → 8 去遮挡（可选）→ 9 纯图片 PDF + 归档）；可只跑到某个阶段。
 细节参考：`references/pku3b.md`（pku3b 的部署、登录、缓存与回放命令）、`references/pipeline-parameters.md`（参数/目录/操作细节）、`references/transcript-pipeline.md`（转写核查/分类/整理/存疑）、`references/deocclusion.md`（去遮挡）。
 
 ## 约定（环境变量；未设置时脚本使用当前目录下的相对默认值）
@@ -14,14 +14,13 @@ description: 从北大教学网课程回放（pku3b video）全流程整理课�
 | 变量 | 默认 | 含义 |
 |---|---|---|
 | `REPLAY_DIR` | `./replays` | 回放 mp4 目录（文件名需含 `YYYY-MM-DD`；也可显式设为 `$REPLAY_DIR`） |
-| `WORK_DIR` | `./work` | 中间产物（`lectures/<date>/{transcript.*,frames/}`、`audio/`、`panelwork/`、`occ_frames/`） |
-| `OUT_DIR` | `./outputs` | 产物（`板书/`、`板书_精编/`、`板书_分块/`、`去遮挡/`、`transcript_check/`、`transcript_class/`、PDF） |
+| `WORK_DIR` | `./work` | 中间产物（`lectures/<date>/{transcript.*,frames/}`、`audio/`、`occ_frames/`） |
+| `OUT_DIR` | `./outputs` | 产物（`板书/`、`板书_精编/`、`去遮挡/`、`transcript_check/`、`transcript_class/`、PDF） |
 | `CHROME_PATH` | （未设置时在 PATH 中查找 chrome/chromium） | PDF 渲染用的浏览器可执行文件 |
 | `PKU3B` | `pku3b`（PATH 中） | 带 `video` 子命令的 pku3b（部署/登录/缓存/用法见 `references/pku3b.md`） |
-| `X1`/`X2`/`YABS` | `590`/`1320`/`361` | 黑板列分界 x、行分界绝对 y（见 Stage 8） |
 | `ASR_PY` / `HF_HOME` | （自备独立 venv 的 python）/（模型缓存目录） | 转写/重听环境与模型缓存（large-v3-turbo）；GPU（CUDA）或纯 CPU 均可 |
 
-前提：bash、Node ≥18、**完整版 ffmpeg 在 PATH**、必要路径通过下表环境变量传入（精简版 ffmpeg 不可用；不要用 `-vsync`，用 `-fps_mode`）、`pdfgen/` 里 `npm i puppeteer-core`（浏览器用 `CHROME_PATH` 指定或从 PATH 查找）、**faster-whisper venv**（转写/重听：有 CUDA GPU 用 GPU，无 GPU 用纯 CPU，见 Stage 1；全程本地运行，不依赖远程服务器）、选阶段 9 时 Python 需 numpy+opencv。
+前提：bash、Node ≥18、**完整版 ffmpeg 在 PATH**、必要路径通过下表环境变量传入（精简版 ffmpeg 不可用；不要用 `-vsync`，用 `-fps_mode`）、`pdfgen/` 里 `npm i puppeteer-core`（浏览器用 `CHROME_PATH` 指定或从 PATH 查找）、**faster-whisper venv**（转写/重听：有 CUDA GPU 用 GPU，无 GPU 用纯 CPU，见 Stage 1；全程本地运行，不依赖远程服务器）、选阶段 8 时 Python 需 numpy+opencv。
 
 ---
 
@@ -87,7 +86,7 @@ node scripts/audio_extract.js    # REPLAY_DIR → WORK_DIR/audio/<name>.mp3 (16k
 
 - **输入**：`polish_in/<date>.md`（由 `课程讲解.md` 按讲切出，`[HH:MM:SS] 原文`，一行一段；**不改时间戳/段数/顺序**）。
 - **整理**：加合适中文标点与断句；删口头禅/重复/明显幻觉；修复听写错误词汇（术语/人名/课程名/符号公式/数字/方向/上下标，依据板书、`modules/`、`lectures/`、`transcript_check`）；再查逻辑，最小修正，**不增删知识点、不臆造**；拿不准保留并标 `〔?〕`。
-- **分块写**：按讲/半讲分批，每块 8–15 段写 `polished/parts/<date>_{all,h1,h2}_NN.md`（只含整理后的 `[HH:MM:SS] text` 行，一行对应一段；大讲拆 h1/h2 并接续编号）；每讲写 `polished/<date>*.fixes.md`（主要修正 + 仍存疑）。
+- **分批写**：按讲/半讲分批，每块 8–15 段写 `polished/parts/<date>_{all,h1,h2}_NN.md`（只含整理后的 `[HH:MM:SS] text` 行，一行对应一段；大讲拆 h1/h2 并接续编号）；每讲写 `polished/<date>*.fixes.md`（主要修正 + 仍存疑）。
 - **合并校验**：`assemble_polished.py` 核对全部讲次时间戳序列与原文完全一致、段数不变（ALL OK）；字符比在合理区间（如 0.95–1.2）、BAD 误听模式命中为 0；产出 `课程讲解_整理版.md`、`修订记录.md`、`_verify.json`、`polished/总览.md`。**改任何 part 后重跑 assemble 保持一致**。
 - **`〔?〕` 三轮模板**（详见 `transcript-pipeline.md` §6）：
   1. 从整理版抽取含 `〔?〕` 项 → `uncertain/items.json`；按讲序分 `batchN_in.{json,md}`（含整理前后文本、前后段）；
@@ -123,33 +122,24 @@ node scripts/board_index.js      # 各讲 index.md 与 板书/总览.md
 **7a 精编**（`$OUT_DIR/板书_精编/<date>/`）：`sheet_from.js`（4×3 联系表）通览 → 排除空白/近空白 → 合并「内容互相包含」（A⊂B 删 A 留 B；同内容遮挡取清晰者；擦改重写不算包含）→ `tightcrop.js src dst 28 0.3` 紧裁（**逐张 Read 核对不切字**，切了加大 margin 或回退）→ `r_001_<time>.jpg` + `index.md` + `manifest.json`。
 **7b 覆盖审计**：`node scripts/gaps.js <date>` 给建议时刻 → `node scripts/grab_board.js <date> HH:MM:SS out.jpg` 取原视频黑板帧 → 通览判断是否被某 `r_*` 包含；成块缺漏回补 `s_001_<time>.jpg`（在 index 追加「覆盖检查补充」）；抽查被排除 `b_*` 验证；写 `coverage.md`。校验：原快照数=保留+排除。
 
-## Stage 8 · 物理黑板分块 + 顺序检查
-
-```bash
-node scripts/panel_split.js <date>     # 精编 r_*/s_* → WORK_DIR/panelwork/<date>/<label>__<pos>.jpg
-```
-- 几何：3 列 × 2 行沿木框切——列 x 分界 `X1=590, X2=1320`；行分界 `relY = YABS(361) − y0`；pos ∈ `LU/CU/RU/LL/CL/RL`；`s_*` 也切；宽 <1200 标 `SKIP`。**面板宽高偶数向下取整**（`(w//2)*2`）——deocc 依赖同一取整，否则 1 px 对不上。
-- **分块去重**：按 pos 拼联系表通览 → 去空白 → 同位置去重（后状态⊇前状态留最全最清晰；擦改重写各留）→ **跨位置去重**（上下推拉板/换板同一内容只留一次）→ 对照精编 index 不遗漏自查 → 写 `$OUT_DIR/板书_分块/<date>/p_NNN_<pos>_<HH-MM-SS>.jpg`（时间升序，同时间 LU→CU→RU→LL→CL→RL）+ `index.md` + `manifest.json`。
-- **顺序检查**：程序核对 `n` 连续=文件名、`time` 一致、时间非降序、同时刻位置序、`src_label` 与精编时间一致；抽看联系表核对语义 vs 时间线；全局查讲次/统计。违规对调 p 编号（重命名文件、改 manifest 的 n/file、index token 互换 + 行重排）复检；每讲 `order_check.md`，全局 `order_check_global.md`。
-
-## Stage 9 · 板书去遮挡（可选；时域中值，`scripts/deocc.py`）
+## Stage 8 · 板书去遮挡（可选；时域中值，`scripts/deocc.py`）
 
 ```bash
 "$PY" scripts/deocc.py <date> [--apply] [--step 8] [--min-frames 8] [--max-win 1800]
 ```
-- 对每个 `r_*` 在「内容时代窗口」`[t_i, 下一 r_*/s_* 时间)`（≤ max-win）内按 `fps=1/step` 采样（裁黑板区）；与目标 `b_*` 算 160×40 灰度缩略图差 `d`：`min_d>10` 跳过；`p90−p10<1.5` 或 `median≤6` 用整窗帧；否则 `d ≤ min_d+max(2.0,0.5·min_d)`；选帧 <8 跳过；≤120 帧等间隔；逐像素中值 → `去遮挡/<date>/<label>_clean.jpg`；`--apply` 按与 panel_split 相同的列/行 + 偶数取整切面板，替换 `src_label==label` 的 p_*，原图备份 `orig/<pfile>`；写 `report.json`（`min_d/thr/n_used/ghost_frac/sel_time/replaced`）。
-- **核验（宁严勿松）**：逐 p 比 `orig/` 与当前 p_*：无人物残留 + 内容同一时刻一致（不缺字/不多字/无 ghosting/不错位/同尺寸，且符合 index 描述）；对齐后残差（允许 1 px；推拉板整体小幅位移（数 px）且内容一致可 △）+ 新增/缺失笔画簇 + 目视；`✔` 保留 / `△` 保留但注瑕疵 / `✘` 回滚 `cp orig → p`（`cmp` 校验）。每讲 `check.md`，汇总 `去遮挡/总览.md`。
-- 未替换/跳过的 p_* 保持原样；去遮挡缓存 `WORK_DIR/occ_frames/` 可删；**改 p_* 后必须重跑 PDF**。详见 `references/deocclusion.md`。
+- 对每个 `r_*` 在「内容时代窗口」`[t_i, 下一 r_*/s_* 时间)`（≤ max-win）内按 `fps=1/step` 采样（裁黑板区）；与目标 `b_*` 算 160×40 灰度缩略图差 `d`：`min_d>10` 跳过；`p90−p10<1.5` 或 `median≤6` 用整窗帧；否则 `d ≤ min_d+max(2.0,0.5·min_d)`；选帧 <8 跳过；≤120 帧等间隔；逐像素中值 → `去遮挡/<date>/<label>_clean.jpg`；`--apply` 用干净整板替换 `板书_精编/<date>/<r_file>`，原图备份 `orig/<r_file>`；写 `report.json`（`min_d/thr/n_used/ghost_frac/sel_time/replaced`）。
+- **核验（宁严勿松）**：逐张比 `orig/` 与当前精编图 `r_*`：无人物残留 + 内容同一时刻一致（不缺字/不多字/无 ghosting/不错位，且符合 index 描述）；对齐后残差（允许 1 px；推拉板整体小幅位移（数 px）且内容一致可 △）+ 新增/缺失笔画簇 + 目视；`✔` 保留 / `△` 保留但注瑕疵 / `✘` 回滚 `cp orig/<file> 板书_精编/<date>/<file>`（`cmp` 校验）。每讲 `check.md`，汇总 `去遮挡/总览.md`。
+- 未替换/跳过的精编图保持原样；去遮挡缓存 `WORK_DIR/occ_frames/` 可删；**改精编图后必须重跑 PDF**。详见 `references/deocclusion.md`。
 
-## Stage 10 · 纯图片 PDF + 归档
+## Stage 9 · 纯图片 PDF + 归档
 
 ```bash
 cd <pdfgen dir> && npm init -y && npm i puppeteer-core   # 只需一次
 node scripts/build_img_pdf.js [out.pdf]
 ```
-- 读 `$OUT_DIR/板书_分块/*/manifest.json`（日期升序、n 排序）→ HTML：A4 横向 297×210 mm，`.pg` 每页 flex 竖排 2 图（宽 287 mm、超高按 200 mm 等比缩），边距 5 mm/间距 2.5 mm，`break-after:page`；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；无任何文字/封面/目录/页码。
-- 校验：`/Type /Page`=页数、`/Subtype /Image`=图片数、`MediaBox [0 0 841.92 594.96]`、`pdftotext … | tr -d '[:space:]\f' | wc -c`=0；带图注版另存 `_带图注.pdf`（纵向，封面+目录+分讲分节+每块 时间/位置/内容 图注，`displayHeaderFooter:true` + pageNumber/totalPages）。
-- **修改任何 p_*（去遮挡/回滚）或 manifest 后必须重建并复验**；同步更新 `总览.md`、`板书_分块/总览.md` 统计。
+- 读 `$OUT_DIR/板书_精编/<date>/` 下的 `r_*.jpg`、`s_*.jpg`（按讲次日期升序、时间升序）→ HTML：A4 横向 297×210 mm，`.pg` 每页 flex 竖排 2 图（宽 287 mm、超高按 200 mm 等比缩），边距 5 mm/间距 2.5 mm，`break-after:page`；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；无任何文字/封面/目录/页码。
+- 校验：`/Type /Page`=页数、`/Subtype /Image`=图片数、`MediaBox [0 0 841.92 594.96]`、`pdftotext … | tr -d '[:space:]\f' | wc -c`=0；带图注版另存 `_带图注.pdf`（纵向，封面+目录+分讲分节+每图 时间/内容 图注，`displayHeaderFooter:true` + pageNumber/totalPages）。
+- **修改任何精编图（去遮挡/回滚）或 manifest 后必须重建并复验**；同步更新 `总览.md`、`板书_精编/总览.md` 统计。
 - 归档：整理版文稿可移入笔记库（见 Stage 4）；板书 PDF 保持 `OUT_DIR/` 下；必要时在总览中记录归档位置。
 
 ## 常见坑速查
@@ -161,10 +151,10 @@ node scripts/build_img_pdf.js [out.pdf]
 - **回填**：只删「中点落在窗内」的原 segments（overlap 判定会误删邻段 → 窗外内容丢失）；新段裁到 [R0,R1]；重写 json/txt/srt 并同步 raw；备份后校验（窗外原段与备份一致）。
 - **幻觉/误听**：明显重复、无意义或脱离上下文的幻觉句直接删或按上下文修；同音/近音误听以板书、笔记、术语表与上下文为准；低密度长段多为课间/思考静默。
 - **整理版/存疑**：一行对应一段并保留 `[ts]`；改 part 必重跑 assemble；替换行要同时在 `课程讲解_整理版.md` 与对应 `parts` 文件中做整行替换；先备份；`〔?〕` 清零前不要交付。
-- **去遮挡**：窗口内容必须一致（换板/擦改/长窗口 → 后一状态或丢字）；`ghost_frac` 仅参考；逐张目视+对齐残差；有疑点回滚 `orig/`；偶数取整；改 p_* 后重建 PDF。
+- **去遮挡**：窗口内容必须一致（换板/擦改/长窗口 → 后一状态或丢字）；`ghost_frac` 仅参考；逐张目视+对齐残差；有疑点回滚 `orig/`；改精编图后重建 PDF。
 - **ffmpeg 滤镜/引号**：命令行转义复杂时改用简单滤镜（如 `drawgrid`）或把命令写入脚本文件。
 - **无 GPU**：全流程可纯 CPU 跑（转写/重听用 faster-whisper `--device cpu --compute int8`，不装 nvidia/CUDA 依赖、不加 `--batched`）；先 `--max-seconds 60` 试速，必要时减小模型或只转重点讲次。
-- **批处理**：联系表通览→疑点读原图；「拿不准包含就都留、拿不准裁剪切字就回退」；每批立即写盘；改动后跑程序校验（数量守恒、order check、txt↔json↔srt、PDF 计数）；`occ_frames` 等缓存跑完即删。
+- **批处理**：联系表通览→疑点读原图；「拿不准包含就都留、拿不准裁剪切字就回退」；每批立即写盘；改动后跑程序校验（数量守恒、txt↔json↔srt、PDF 计数）；`occ_frames` 等缓存跑完即删。
 
 ## Bundled resources
 
@@ -176,9 +166,8 @@ node scripts/build_img_pdf.js [out.pdf]
 - `scripts/board_extract.js`, `scripts/board_index.js` — 板书快照抽取 + index/总览
 - `scripts/tightcrop.js`, `scripts/sheet_from.js` — 内容紧裁 / 联系表
 - `scripts/gaps.js`, `scripts/grab_board.js` — 覆盖审计采样点 / 从原视频取黑板区帧
-- `scripts/panel_split.js` — 整板 → 6 块面板切分
-- `scripts/deocc.py` — **时域中值去遮挡**（Stage 9 可选）
-- `scripts/build_img_pdf.js` — 横向纯图片 PDF（A4 landscape，2 图/页）
+- `scripts/deocc.py` — **时域中值去遮挡**（Stage 8 可选，读写精编整板图）
+- `scripts/build_img_pdf.js` — 横向纯图片 PDF（A4 landscape，2 图/页，读精编整板图）
 - `references/pku3b.md` — pku3b 部署（cargo/官方脚本/release、完整版 ffmpeg）、`init`/OTP/配置/缓存、`video list|download` 用法、FAQ
 - `references/pipeline-parameters.md` — 参数表、目录布局、环境坑
 - `references/transcript-pipeline.md` — 转写核查/重听回填、6 类分类、课程讲解整理版、`〔?〕` 存疑处理流程

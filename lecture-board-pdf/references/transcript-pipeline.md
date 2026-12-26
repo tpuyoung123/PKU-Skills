@@ -20,7 +20,7 @@ OUT_DIR/transcript_class/            # 分类与整理
   <date>.classified.txt              # 每行 [HH:MM:SS] [cat_sub] text
   总览.md、作业计划与事务提取.md、课程讲解.md、其他内容.md
   _polish_SOP.md、polish_in/<date>.md
-  polished/parts/<date>_{all,h1,h2}_NN.md   # 分块整理输出
+  polished/parts/<date>_{all,h1,h2}_NN.md   # 分批整理输出
   polished/<date>*.fixes.md、polished/修订记录.md、polished/总览.md
   uncertain/items.json、batchN_in.{json,md}、batchN_out.json
   uncertain/keep_relisten.*、keep*_fixes.*、bracket*_fixes.*、处理记录.md
@@ -82,7 +82,7 @@ python scripts/splice_transcript.py <lectures_root> <windows.json> [--apply] [--
 **整理规则**：加合适中文标点与断句；删口头禅/重复/明显幻觉；修复听写错误词汇（术语、人名、课程名、符号公式、数字/不等式方向/上下标）；再查逻辑做最小修正（只补连接词/纠明显错接，**不增删知识点、不臆造**）；不可确定的保留原文并加 `〔?〕` 写入 fixes。
 
 - **输入**：`polish_in/<date>.md`（由 `课程讲解.md` 按讲切出，`[HH:MM:SS] 原文`，一行一段；**不改时间戳、不改段数/顺序**）。
-- **分块写**：按讲/半讲分批；每块 8–15 段写 `polished/parts/<date>_{all,h1,h2}_NN.md`（每行 `[HH:MM:SS] 整理后文本`，part 内不要标题说明；大讲拆 h1/h2）。每讲完成写 `polished/<date>*.fixes.md`（主要修正按术语/断句/逻辑列代表性条目 + 仍存疑）。
+- **分批写**：按讲/半讲分批；每块 8–15 段写 `polished/parts/<date>_{all,h1,h2}_NN.md`（每行 `[HH:MM:SS] 整理后文本`，part 内不要标题说明；大讲拆 h1/h2）。每讲完成写 `polished/<date>*.fixes.md`（主要修正按术语/断句/逻辑列代表性条目 + 仍存疑）。
 - **合并校验**：`assemble_polished.py`（读 `polish_in`、`polished/parts`、fixes）逐讲核对 **时间戳序列与原文完全一致、段数不变**；统计字符比应在合理范围（如 0.95–1.2，异常段落需复查）、BAD 误听模式计数须为 0（清单见 reference/脚本），生成 `课程讲解_整理版.md`、`修订记录.md`、`_verify.json`、`总览.md`。
 - **整理版正文无残留 `〔?〕`**时完成；原 `课程讲解.md` 与 `polish_in/` 保留可追溯；改完 parts 必须重跑 assemble 保持一致（原文件各自备份）。
 
@@ -106,4 +106,4 @@ python scripts/splice_transcript.py <lectures_root> <windows.json> [--apply] [--
 - [ ] `transcript.json` 有序/非空；`txt` 逐段一致；`srt` 条数一致；`raw/` 同步；窗外原段与备份一致。
 - [ ] 分类：所有 `<date>.json` 均有；`rows` idx 唯一且在范围；`segments.csv` 无警告；`总览.md` 各类统计和=总段数。
 - [ ] 整理：`assemble_polished.py` 打印 `ALL OK`；全部讲次段数/时间戳一致；BAD 模式=0；`〔`=0；`修订记录.md` 含全部 fixes。
-- [ ] 改动 p_*（去遮挡/裁切）后重跑 PDF builder 并做页数/图片数/`pdftotext`=0 校验；文档记录处理结果。
+- [ ] 改动精编图（去遮挡/裁切）后重跑 PDF builder 并做页数/图片数/`pdftotext`=0 校验；文档记录处理结果。

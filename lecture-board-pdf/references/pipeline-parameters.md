@@ -11,7 +11,6 @@ $WORK_DIR/                                          ← 中间产物
   audio/<…>.mp3                                    audio_extract.js 输出
   lectures/<date>/transcript.{json,txt,srt}        ASR 输出（json: segments[{t0,t1,text}]）
   lectures/<date>/frames/{k_*.jpg, frames.json}    keyframes4 输出
-  panelwork/<date>/<label>__<pos>.jpg + manifest.json   panel_split 输出
   occ_frames/<date>/f_*.jpg                        deocc.py 采样缓存（可删）
   board_tmp/、scripts/、pdfgen/{node_modules, build_img_pdf.js, imgbook.html}
 $OUT_DIR/                                           ← 产物
@@ -23,10 +22,9 @@ $OUT_DIR/                                           ← 产物
   raw/<date>.transcript.{txt,srt}                  转写稿副本（可选）
   板书/<date>/b_*.jpg + manifest.json + index.md
   板书_精编/<date>/r_*.jpg、s_*.jpg + index.md + manifest.json + coverage.md
-  板书_分块/<date>/p_NNN_<pos>_<HH-MM-SS>.jpg + index.md + manifest.json + order_check.md
-  去遮挡/<date>/{<label>_clean.jpg, orig/<pfile>, report.json, check.md} + 总览.md
-  <课程名>_<学期>_板书分块.pdf                       ← 纯图片 PDF
-  <课程名>_<学期>_板书分块_带图注.pdf
+  去遮挡/<date>/{<label>_clean.jpg, orig/<r_file>, report.json, check.md} + 总览.md
+  <课程名>_<学期>_板书.pdf                           ← 纯图片 PDF
+  <课程名>_<学期>_板书_带图注.pdf
   （整理版《课程讲解》定稿可归档到笔记库：`<vault>/<课程目录>/课程讲解（整理版）.md`）
 ```
 
@@ -55,24 +53,22 @@ $OUT_DIR/                                           ← 产物
 | 板书快照 | board_extract.js | `MIN_CHALK=0.095`、`DIFF_KEEP=4.5`、`GAP_KEEP=110`、`MIN_GAP=30`、`BIG_DIFF=12`；crop=1920:h:0:y0；个别讲按需微调 |
 | 精编 | tightcrop.js | `margin=28`、`minWfrac=0.30`；切字就加 margin 或回退 |
 | 覆盖审计 | gaps.js / grab_board.js | `gaps.js <date> [step=420]`；`grab_board.js <date> HH:MM:SS out.jpg` |
-| 分块 | panel_split.js | `X1=590`、`X2=1320`、`YABS=361`；**面板宽高偶数向下取整**；`pos` 顺序 LU→CU→RU→LL→CL→RL |
-| 去遮挡 | deocc.py | `--step 8 --min-frames 8 --max-win 1800`；窗口 `[t_i, 下一 r_*/s_*)`；min_d>10 skip；p90−p10<1.5 或 median≤6 用整窗；否则 d≤min_d+max(2,0.5·min_d)；≤120 帧；中值 |
-| PDF | build_img_pdf.js | A4 横向；每页 2 图；宽 287 mm；可用高 200 mm；gap 2.5 mm；边距 5 mm；超高超比缩小 |
+| 去遮挡 | deocc.py | `--step 8 --min-frames 8 --max-win 1800`；窗口 `[t_i, 下一 r_*/s_*)`；min_d>10 skip；p90−p10<1.5 或 median≤6 用整窗；否则 d≤min_d+max(2,0.5·min_d)；≤120 帧；中值；`--apply` 替换精编 `r_*` 并备份 `orig/` |
+| PDF | build_img_pdf.js | 读 `板书_精编` 的 `r_*/s_*`；A4 横向；每页 2 图；宽 287 mm；可用高 200 mm；gap 2.5 mm；边距 5 mm；超高超比缩小；默认输出 `板书.pdf` |
 
 ## 4. 整理经验（去重 / 覆盖审计 / 顺序 / 去遮挡 / 文本）
 
-- 先用联系表（`sheet_from.js`）通览全部候选再逐张核对疑点；修改任何数据后跑程序校验（数量守恒、order check、缺口、txt↔json↔srt）。
+- 先用联系表（`sheet_from.js`）通览全部候选再逐张核对疑点；修改任何数据后跑程序校验（数量守恒、缺口、txt↔json↔srt）。
 - 覆盖审计：在保留帧之间时间空档抽原视频黑板帧，查「写了又擦且未被任何保留帧收录」的片段；成块缺漏回补 `s_*`。
-- 分块坑：行分界可能随板面移动（推拉板等）而变化 → 相邻两块成对保留（index 备注）；跨位置去重靠内容识别。
-- **去遮挡（deocc.py）**：不改变内容才是第一位的——长窗口/换板/擦改都会带入后一状态或丢字；任何疑点 `orig/` 回滚；改 p_* 后重建 PDF 并校验。
+- **去遮挡（deocc.py）**：不改变内容才是第一位的——长窗口/换板/擦改都会带入后一状态或丢字；任何疑点 `orig/` 回滚；改精编图后重建 PDF 并校验。
 - **文本阶段**（详见 `transcript-pipeline.md`）：转写核查只信证据；重听两模式；回填中点规则；分类 6 类默认讲解；整理版用 parts + assemble 校验（时间戳/段数/字符比/BAD 模式=0）；`〔?〕` 先批量判定再重听/幻灯片/资料核实。
 
 ## 5. PDF 生成细节
 
 - 环境：`pdfgen/` 里 `npm init -y && npm install puppeteer-core`（用 `CHROME_PATH` 指定的浏览器可执行文件，无需下 Chromium）。
-- 纯图片版：`build_img_pdf.js` 读 manifest → HTML；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；CSS `@page{size:297mm 210mm; margin:0}`、`.pg{width:297mm;height:210mm;padding:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;break-after:page;overflow:hidden}`、`img{width:287mm;height:auto}`（放不下等比缩）。
-- 校验：raw PDF 数 `/Type /Page`（应等于期望页数）与 `/Subtype /Image`（应等于图片数）；`pdftotext … | tr -d '[:space:]\f' | wc -c` 应为 0；`MediaBox [0 0 841.92 594.96]`=横向 A4；带图注版纵向（封面+目录+分讲分节+每块图注，页码居中）。
-- 重建触发：**修改任何 p_*（去遮挡/回滚/替换）或 manifest 后必须重跑 `build_img_pdf.js`（及可选带图注版）并复验**。
+- 纯图片版：`build_img_pdf.js` 读 `$OUT_DIR/板书_精编`（`manifest.json` + `r_*/s_*` 图按日期与时间排序）→ HTML；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；CSS `@page{size:297mm 210mm; margin:0}`、`.pg{width:297mm;height:210mm;padding:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;break-after:page;overflow:hidden}`、`img{width:287mm;height:auto}`（放不下等比缩）。
+- 校验：raw PDF 数 `/Type /Page`（应等于期望页数）与 `/Subtype /Image`（应等于图片数）；`pdftotext … | tr -d '[:space:]\f' | wc -c` 应为 0；`MediaBox [0 0 841.92 594.96]`=横向 A4；带图注版纵向（封面+目录+分讲分节+每图图注，页码居中）。
+- 重建触发：**修改任何精编图（去遮挡/回滚/替换）或 manifest 后必须重跑 `build_img_pdf.js`（及可选带图注版）并复验**。
 
 ## 6. 其他产物（同流程顺带）
 
