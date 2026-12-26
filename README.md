@@ -10,6 +10,6 @@
 
 ## 使用方式
 
-把下面这段提示词发给你的 AI agent，让它自动部署本仓库中的某个 skill：
+告诉你的 AI agent，让它自动部署本仓库中的某个 skill：
 
 > 请部署本仓库（https://github.com/tpuyoung123/PKU-Skills） 中的（） skill
