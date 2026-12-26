@@ -1,0 +1,15 @@
+% !TEX program = xelatex
+% 由 exam2tex 生成（参考答案模板 exam-answers.cls，与试卷模板同版式）
+\documentclass{exam-answers}
+\examsetup{
+  title = { {{- title -}} },
+  subtitle = { {{- subtitle -}} },
+}
+\begin{document}
+\makeanswertitle
+{% for e in entries %}
+\begin{answeritem}{ {{- e.label -}} }
+{{ e.tex }}
+\end{answeritem}
+{% endfor %}
+\end{document}

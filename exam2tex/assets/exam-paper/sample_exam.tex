@@ -1,0 +1,203 @@
+% !TEX program = xelatex
+% 极简黑白试卷示例（模拟样卷）—— 参考 2025 春高数 B 期末试卷版式
+% 编译：xelatex sample_exam.tex（连续编译两次）
+\documentclass{exam-paper}
+
+\examsetup{
+  academicyear = {2026-2027},
+  course       = {机器学习},
+  examtype     = {期末考试},
+  duration     = {120 分钟},
+  total        = {100 分},
+}
+
+\begin{document}
+\makeexamtitle
+
+% ---------------- 单项选择题 1--10（每题 3 分） ----------------
+\begin{examquestion}{3}
+  下列方法中，最无助于缓解过拟合的是 \answerbox
+  \begin{choices}
+    \task 增加训练数据
+    \task 加入 $\ell_2$ 正则化
+    \task 增大模型容量
+    \task 使用 Dropout
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  逻辑回归通常使用交叉熵损失而不是均方误差，其主要原因是 \answerbox
+  \begin{choices}[2]
+    \task 等价于极大似然估计，且梯度形式简洁
+    \task 能使训练集误差恒为 $0$
+    \task 是唯一处处可导的损失函数
+    \task 能消除所有的梯度消失现象
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于偏差—方差分解，下列说法正确的是 \answerbox
+  \begin{choices}[2]
+    \task 高偏差通常对应过拟合
+    \task 高方差通常对应欠拟合
+    \task 模型变复杂时，偏差减小、方差增大
+    \task 增加训练样本主要降低偏差
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于决策树及其划分准则，下列说法正确的是 \answerbox
+  \begin{choices}[2]
+    \task 信息增益越大，不确定性下降越大
+    \task 基尼指数越大，样本集合的纯度越高
+    \task 信息增益偏好取值数目较少的属性
+    \task C4.5 算法不能处理连续属性
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于 $K$-means 聚类，下列说法正确的是 \answerbox
+  \begin{choices}[2]
+    \task 算法保证收敛到全局最优解
+    \task 聚类结果对初始质心的选择敏感
+    \task 不需要预先指定簇的个数 $K$
+    \task 只能处理一维数据
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于支持向量机的软间隔，下列说法正确的是 \answerbox
+  \begin{choices}[1]
+    \task 通过松弛变量允许部分样本违反间隔约束，$C$ 越大惩罚越重
+    \task 要求所有样本严格满足间隔约束
+    \task 惩罚参数 $C$ 越小，对违反约束的惩罚越重
+    \task 引入核函数后，优化问题变为非凸问题
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于卷积神经网络，下列说法正确的是 \answerbox
+  \begin{choices}[2]
+    \task $1\times 1$ 卷积可以改变特征图的通道数
+    \task 池化层包含可学习的参数
+    \task 卷积核越大，参数量一定越少
+    \task 卷积层只能处理单通道输入
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  在 Transformer 的缩放点积注意力中，除以 $\sqrt{d_k}$ 的主要目的是 \answerbox
+  \begin{choices}[2]
+    \task 防止点积过大使 softmax 饱和
+    \task 缩放因子越大，注意力越集中越好
+    \task 自注意力机制只能使用单个注意力头
+    \task 位置编码只能通过可学习参数得到
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于随机森林，下列说法正确的是 \answerbox
+  \begin{choices}[2]
+    \task 每棵决策树使用全部特征和全部样本
+    \task 通过对多棵决策树集成来降低方差
+    \task 必须按 Boosting 方式串行训练
+    \task 只能用于回归，不能用于分类
+  \end{choices}
+\end{examquestion}
+
+\begin{examquestion}{3}
+  关于梯度下降法，下列说法正确的是 \answerbox
+  \begin{choices}[2]
+    \task 批量梯度下降每次仅用一个样本更新
+    \task 学习率过大会导致损失震荡甚至发散
+    \task 梯度下降一定能收敛到全局最优解
+    \task 特征归一化不会影响收敛速度
+  \end{choices}
+\end{examquestion}
+
+% ---------------- 判断题 11--20（每题 1 分） ----------------
+\begin{examquestion}{1}
+  在训练集上准确率达到 $100\%$ 的模型，一定具有良好的泛化能力。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  与 $\ell_2$ 正则化相比，$\ell_1$ 正则化更容易产生稀疏解。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  多层感知机如果去掉所有非线性激活函数、仅堆叠线性层，仍能拟合非线性函数。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  交叉验证既可用于模型选择，也可用于超参数调优。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  在 $k$ 近邻分类中，增大 $k$ 通常会使决策边界更平滑。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  朴素贝叶斯在特征高度相关时，概率估计通常仍非常准确。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  Batch Normalization 在训练和推理时都使用当前小批次的均值与方差归一化。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  ROC 曲线下面积（AUC）对正负样本比例的变化不敏感。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  决策树剪枝只能依赖验证集，不能使用交叉验证。\answerbox
+\end{examquestion}
+\begin{examquestion}{1}
+  生成式模型对联合分布 $p(x,y)$ 建模，判别式模型直接对条件分布 $p(y\mid x)$ 建模。\answerbox
+\end{examquestion}
+
+% ---------------- 填空题 21--30（每题 2 分） ----------------
+\begin{examquestion}{2}
+  在均方误差损失下，线性回归的闭式解为 $\hat{\boldsymbol{w}}=$ \blank[3.8cm]（假设 $X^{T}X$ 可逆）。
+\end{examquestion}
+\begin{examquestion}{2}
+  线性回归目标函数加入 $\ell_1$ 正则化后，正则项为 \blank。
+\end{examquestion}
+\begin{examquestion}{2}
+  逻辑回归使用的激活函数是 \blank。
+\end{examquestion}
+\begin{examquestion}{2}
+  记查准率为 $P$、查全率为 $R$，则 $F_1$ 分数定义为 $F_1=$ \blank[3.6cm]。
+\end{examquestion}
+\begin{examquestion}{2}
+  梯度下降更新公式 $\boldsymbol{w}\leftarrow\boldsymbol{w}-\eta\nabla L(\boldsymbol{w})$ 中的 $\eta$ 称为 \blank。
+\end{examquestion}
+\begin{examquestion}{2}
+  在决策树中，ID3 算法以 \blank 作为属性划分准则。
+\end{examquestion}
+\begin{examquestion}{2}
+  高斯核（RBF 核）的定义为 $K(\boldsymbol{x},\boldsymbol{z})=$ \blank[4.8cm]。
+\end{examquestion}
+\begin{examquestion}{2}
+  卷积神经网络的卷积层中，输出特征图的通道数由 \blank 的个数决定。
+\end{examquestion}
+\begin{examquestion}{2}
+  循环神经网络按时间步展开后，通常使用 \blank 算法进行训练。
+\end{examquestion}
+\begin{examquestion}{2}
+  $K$-means 聚类的目标函数（簇内平方误差）为 \blank[5.4cm]。
+\end{examquestion}
+
+% ---------------- 简答题 31--34（每题 10 分） ----------------
+\begin{examquestion}{10}
+  简述偏差—方差分解的基本含义，并说明它如何解释欠拟合与过拟合。
+  \answerspace{4.0cm}
+\end{examquestion}
+
+\begin{examquestion}{10}
+  比较 $\ell_1$ 与 $\ell_2$ 正则化的主要区别（从稀疏性、优化性质和几何解释中至少说明两点）。
+  \answerspace{4.2cm}
+\end{examquestion}
+
+\begin{examquestion}{10}
+  写出逻辑回归的负对数似然（交叉熵损失），并说明为何常用交叉熵而不是均方误差来训练逻辑回归（至少两点）。
+  \answerspace{4.4cm}
+\end{examquestion}
+
+\begin{examquestion}{10}
+  简述 Transformer 中自注意力机制的计算过程，并解释缩放点积中除以 $\sqrt{d_k}$ 的原因。
+  \answerspace{4.8cm}
+\end{examquestion}
+
+\end{document}

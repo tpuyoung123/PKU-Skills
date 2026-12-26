@@ -1,0 +1,74 @@
+{% macro render_blocks(bs) -%}
+{% for b in bs %}
+{% set t = b.type %}
+{% if t == 'text' %}
+{{ b.tex }}\par
+
+{% elif t == 'image' %}
+\examfigure[{{ b.get('width', 0.6) }}]{ {{- b.path -}} }{}
+
+{% elif t == 'tikz' %}
+{% if b.get('width') %}
+\begin{center}\resizebox{ {{- b.width -}}\linewidth}{!}{ {{ b.code }} }\end{center}
+{% else %}
+\begin{center}
+{{ b.code }}
+\end{center}
+{% endif %}
+
+{% elif t == 'code' %}
+\begin{examcode}
+{{ b.content }}
+\end{examcode}
+
+{% elif t == 'choices' %}
+\begin{choices}[{{ b.get('columns', 4) }}]
+{% for c in b['items'] %}\task {{ c }}
+{% endfor %}\end{choices}
+
+{% elif t == 'subquestions' %}
+\begin{subquestions}[{{ b.get('label', '(\\arabic*)') }}]
+{% for it in b['items'] %}\item {{ it }}
+{% endfor %}\end{subquestions}
+
+{% elif t == 'table' %}
+\begin{examtable}
+{{ b.tex }}
+\end{examtable}
+
+{% elif t == 'note' %}
+{\small {{ b.tex }}}\par
+
+{% elif t == 'tex' %}
+{{ b.tex }}
+
+{% endif %}
+{% endfor %}
+{%- endmacro %}
+% !TEX program = xelatex
+% 由 exam2tex 生成（极简黑白试卷模板 exam-paper.cls；只保留卷头与题目）
+% IR: {{ ir_name }}
+\documentclass{exam-paper}
+\examsetup{
+  title = { {{- title -}} },
+  academicyear = { {{- meta.get('year', '') -}} },
+  course = { {{- meta.get('course', '') -}} },
+  examtype = { {{- meta.get('exam_type', '') -}} },
+  duration = { {{- meta.get('duration') or '' -}} },
+  total = { {{- meta.get('total_score') or '' -}} },
+}
+\begin{document}
+\makeexamtitle
+{% for sec in sections %}
+{% for item in sec.get('items', []) %}
+{% if item.type == 'question' %}
+\begin{examquestion}{ {{- item.get('score') if item.get('score') not in (None, '') else '' -}} }
+{{ render_blocks(item.get('blocks', [])) }}
+\end{examquestion}
+{% elif item.type == 'context' %}
+{% if item.get('title') %}\par\noindent{\bfseries {{ item.title }}}\par{}{% endif %}
+{{ render_blocks(item.get('blocks', [])) }}
+{% endif %}
+{% endfor %}
+{% endfor %}
+\end{document}
