@@ -21,7 +21,8 @@ $OUT_DIR/                                           ← 产物
                     uncertain/{items.json, batch*, keep*, bracket*, 处理记录.md, _before_*}}
   raw/<date>.transcript.{txt,srt}                  转写稿副本（可选）
   板书/<date>/b_*.jpg + manifest.json + index.md
-  板书_精编/<date>/r_*.jpg、s_*.jpg + index.md + manifest.json + coverage.md
+  板书_精编/<date>/r_*.jpg、s_*.jpg + index.md + manifest.json + blocks.json + coverage.md
+  板书_分块/<date>/<label>__<block>_<time>.jpg + manifest.json
   去遮挡/<date>/{<label>_clean.jpg, orig/<r_file>, report.json, check.md} + 总览.md
   <课程名>_<学期>_板书.pdf                           ← 纯图片 PDF
   <课程名>_<学期>_板书_带图注.pdf
@@ -54,21 +55,23 @@ $OUT_DIR/                                           ← 产物
 | 精编 | tightcrop.js | `margin=28`、`minWfrac=0.30`；切字就加 margin 或回退 |
 | 覆盖审计 | gaps.js / grab_board.js | `gaps.js <date> [step=420]`；`grab_board.js <date> HH:MM:SS out.jpg` |
 | 去遮挡 | deocc.py | `--step 8 --min-frames 8 --max-win 1800`；窗口 `[t_i, 下一 r_*/s_*)`；min_d>10 skip；p90−p10<1.5 或 median≤6 用整窗；否则 d≤min_d+max(2,0.5·min_d)；≤120 帧；中值；`--apply` 替换精编 `r_*` 并备份 `orig/` |
-| PDF | build_img_pdf.js | 读 `板书_精编` 的 `r_*/s_*`；A4 横向；每页 2 图；宽 287 mm；可用高 200 mm；gap 2.5 mm；边距 5 mm；超高超比缩小；默认输出 `板书.pdf` |
+| 分块 | block_split.js | 按该讲实际回放中的黑板块数/边界：`板书_精编/<date>/blocks.json`（归一化 `box:[x,y,w,h]` 块列表，或规则时 `cols/rows`；未配置=整板 1 块）；输出 `板书_分块/<date>/<label>__<block>_<time>.jpg` |
+| PDF | build_img_pdf.js | 优先读 `板书_分块`，否则读 `板书_精编`；A4 横向；每页 2 图；宽 287 mm；可用高 200 mm；gap 2.5 mm；边距 5 mm；超高超比缩小；默认输出 `板书.pdf` |
 
 ## 4. 整理经验（去重 / 覆盖审计 / 顺序 / 去遮挡 / 文本）
 
 - 先用联系表（`sheet_from.js`）通览全部候选再逐张核对疑点；修改任何数据后跑程序校验（数量守恒、缺口、txt↔json↔srt）。
 - 覆盖审计：在保留帧之间时间空档抽原视频黑板帧，查「写了又擦且未被任何保留帧收录」的片段；成块缺漏回补 `s_*`。
 - **去遮挡（deocc.py）**：不改变内容才是第一位的——长窗口/换板/擦改都会带入后一状态或丢字；任何疑点 `orig/` 回滚；改精编图后重建 PDF 并校验。
+- **分块（block_split.js）**：**按实际回放中的黑板块数进行分块处理**——先在关键帧/联系表上看清该讲实际有几块板面及各块边界，写入 `blocks.json`；块数因讲而异，不固定行列；单块整板作为 1 块；核对块数、块号、时间与 index 一致，无漏块/重块。
 - **文本阶段**（详见 `transcript-pipeline.md`）：转写核查只信证据；重听两模式；回填中点规则；分类 6 类默认讲解；整理版用 parts + assemble 校验（时间戳/段数/字符比/BAD 模式=0）；`〔?〕` 先批量判定再重听/幻灯片/资料核实。
 
 ## 5. PDF 生成细节
 
 - 环境：`pdfgen/` 里 `npm init -y && npm install puppeteer-core`（用 `CHROME_PATH` 指定的浏览器可执行文件，无需下 Chromium）。
-- 纯图片版：`build_img_pdf.js` 读 `$OUT_DIR/板书_精编`（`manifest.json` + `r_*/s_*` 图按日期与时间排序）→ HTML；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；CSS `@page{size:297mm 210mm; margin:0}`、`.pg{width:297mm;height:210mm;padding:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;break-after:page;overflow:hidden}`、`img{width:287mm;height:auto}`（放不下等比缩）。
+- 纯图片版：`build_img_pdf.js` 读各讲 `$OUT_DIR/板书_分块`（若有按实际黑板块数分块）否则 `$OUT_DIR/板书_精编`（`manifest.json` + `r_*/s_*` 图按日期与时间排序）→ HTML；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；CSS `@page{size:297mm 210mm; margin:0}`、`.pg{width:297mm;height:210mm;padding:5mm;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.5mm;break-after:page;overflow:hidden}`、`img{width:287mm;height:auto}`（放不下等比缩）。
 - 校验：raw PDF 数 `/Type /Page`（应等于期望页数）与 `/Subtype /Image`（应等于图片数）；`pdftotext … | tr -d '[:space:]\f' | wc -c` 应为 0；`MediaBox [0 0 841.92 594.96]`=横向 A4；带图注版纵向（封面+目录+分讲分节+每图图注，页码居中）。
-- 重建触发：**修改任何精编图（去遮挡/回滚/替换）或 manifest 后必须重跑 `build_img_pdf.js`（及可选带图注版）并复验**。
+- 重建触发：**修改任何精编图/分块图（去遮挡/回滚/分块）或 manifest 后必须重跑 `build_img_pdf.js`（及可选带图注版）并复验**。
 
 ## 6. 其他产物（同流程顺带）
 

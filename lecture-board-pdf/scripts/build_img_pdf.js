@@ -1,11 +1,12 @@
-// build_img_pdf.js — images-only blackboard PDF, A4 LANDSCAPE, 2 whole-board images per page (stacked, scaled to fit).
+// build_img_pdf.js — images-only blackboard PDF, A4 LANDSCAPE, 2 images per page (stacked, scaled to fit).
 // No text/cover/TOC/header/footer. Ordered by lecture (date asc) then time asc.
-// Reads refined board images from $OUT_DIR/板书_精编/<date>/ (manifest.json items + r_*/s_*.jpg).
+// Per lecture, reads block images from $OUT_DIR/板书_分块/<date>/ if present, otherwise refined images from $OUT_DIR/板书_精编/<date>/.
 const fs = require('fs');
 const path = require('path');
 const puppeteer = require('puppeteer-core');
 const ROOT = process.env.OUT_DIR || './outputs';
-const BLOCK = path.join(ROOT, '板书_精编');
+const REF = path.join(ROOT, '板书_精编');
+const BLK = path.join(ROOT, '板书_分块');
 const OUT = process.argv[2] || path.join(ROOT, process.env.PDF_NAME || '板书.pdf');
 const HTML = path.join(__dirname, 'imgbook.html');
 
@@ -24,9 +25,12 @@ function timeKey(f) {
   return m.length >= 4 ? (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) : 0;
 }
 const items = [];
-for (const d of fs.readdirSync(BLOCK).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x)).sort()) {
-  const dir = path.join(BLOCK, d);
-  if (!fs.statSync(dir).isDirectory()) continue;
+const dates = new Set();
+for (const base of [REF, BLK]) {
+  if (!fs.existsSync(base)) continue;
+  for (const d of fs.readdirSync(base)) if (/^\d{4}-\d{2}-\d{2}$/.test(d) && fs.statSync(path.join(base, d)).isDirectory()) dates.add(d);
+}
+function refinedFiles(dir) {
   const names = new Set();
   const mf = path.join(dir, 'manifest.json');
   if (fs.existsSync(mf)) {
@@ -35,7 +39,13 @@ for (const d of fs.readdirSync(BLOCK).filter(x => /^\d{4}-\d{2}-\d{2}$/.test(x))
     for (const it of arr) if (it && it.file) names.add(it.file);
   }
   for (const f of fs.readdirSync(dir)) if (/^[rs]_\d+.*\.jpg$/.test(f)) names.add(f);
-  const files = [...names].filter(f => fs.existsSync(path.join(dir, f))).sort((a, b) => timeKey(a) - timeKey(b) || a.localeCompare(b, 'en', { numeric: true }));
+  return [...names].filter(f => fs.existsSync(path.join(dir, f))).sort((a, b) => timeKey(a) - timeKey(b) || a.localeCompare(b, 'en', { numeric: true }));
+}
+for (const d of [...dates].sort()) {
+  const refDir = path.join(REF, d), blkDir = path.join(BLK, d);
+  let dir = refDir, files = [];
+  if (fs.existsSync(blkDir)) { files = refinedFiles(blkDir); if (files.length) dir = blkDir; }
+  if (!files.length) files = refinedFiles(refDir);
   for (const f of files) {
     const p = path.join(dir, f);
     const wh = jsize(p);

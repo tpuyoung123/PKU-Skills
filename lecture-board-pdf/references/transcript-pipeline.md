@@ -106,4 +106,4 @@ python scripts/splice_transcript.py <lectures_root> <windows.json> [--apply] [--
 - [ ] `transcript.json` 有序/非空；`txt` 逐段一致；`srt` 条数一致；`raw/` 同步；窗外原段与备份一致。
 - [ ] 分类：所有 `<date>.json` 均有；`rows` idx 唯一且在范围；`segments.csv` 无警告；`总览.md` 各类统计和=总段数。
 - [ ] 整理：`assemble_polished.py` 打印 `ALL OK`；全部讲次段数/时间戳一致；BAD 模式=0；`〔`=0；`修订记录.md` 含全部 fixes。
-- [ ] 改动精编图（去遮挡/裁切）后重跑 PDF builder 并做页数/图片数/`pdftotext`=0 校验；文档记录处理结果。
+- [ ] 改动精编图/分块图（去遮挡/裁切/分块）后重跑 PDF builder 并做页数/图片数/`pdftotext`=0 校验；文档记录处理结果。

@@ -1,6 +1,7 @@
 # deocclusion.md — 板书图片去人物遮挡（时域中值）与核验
 
-> Stage 8（可选，位于「板书精编」之后、「纯图片 PDF」之前）。脚本：`scripts/deocc.py`。
+> Stage 8（可选，位于「板书精编」之后、「按实际黑板块数分块 / 纯图片 PDF」之前）。脚本：`scripts/deocc.py`。
+> 去遮挡在整板精编图（`r_*`）上进行；之后按实际回放中的黑板块数分块（见 `SKILL.md` Stage 9 `block_split.js`）。
 
 ## 1. 用法
 

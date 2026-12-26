@@ -1,12 +1,12 @@
 ---
 name: lecture-board-pdf
-description: 从北大教学网课程回放（pku3b video）全流程整理课程：批量下载回放 → 语音转写 → 转写核查与重听回填 → 6 类文本分类（课程讲解 / 互动思考 / 作业计划 / 考试考核 / 课程事务 / 其他）→ 课程讲解整理版与存疑处理 → I 帧关键帧 → 黑板板书快照 → 精编去重与覆盖审计 → 时域中值去遮挡（可选）→ 横向纯图片板书 PDF（可附带图注版 / 其他内容文档）。Use when the user wants to download lecture replays, transcribe/clean transcripts, classify lecture vs notices, extract blackboard images, de-occlude boards, or build a board-notes image PDF.
+description: 从北大教学网课程回放（pku3b video）全流程整理课程：批量下载回放 → 语音转写 → 转写核查与重听回填 → 6 类文本分类（课程讲解 / 互动思考 / 作业计划 / 考试考核 / 课程事务 / 其他）→ 课程讲解整理版与存疑处理 → I 帧关键帧 → 黑板板书快照 → 精编去重与覆盖审计 → 时域中值去遮挡（可选）→ 按实际回放中的黑板块数分块 → 横向纯图片板书 PDF（可附带图注版 / 其他内容文档）。Use when the user wants to download lecture replays, transcribe/clean transcripts, classify lecture vs notices, extract blackboard images, de-occlude boards, or build a board-notes image PDF.
 ---
 
 # Lecture Board PDF — 课程回放 → 转写整理 + 黑板板书图片 PDF
 
 把教学网 1080p 课程回放（教室实拍黑板 + 投影）整理为：① 清洗后的**课程讲解文稿**；② 一册**纯图片 PDF**（每页 2 张板书图片、横向 A4、无文字）。
-全流程 10 个阶段（0 下载 → 1 音频/转写 → 2 转写核查与重听回填 → 3 文本分类 → 4 讲解整理版与存疑处理 → 5 关键帧 → 6 板书快照 → 7 精编+覆盖审计 → 8 去遮挡（可选）→ 9 纯图片 PDF + 归档）；可只跑到某个阶段。
+全流程 11 个阶段（0 下载 → 1 音频/转写 → 2 转写核查与重听回填 → 3 文本分类 → 4 讲解整理版与存疑处理 → 5 关键帧 → 6 板书快照 → 7 精编+覆盖审计 → 8 去遮挡（可选）→ 9 按实际黑板块数分块 → 10 纯图片 PDF + 归档）；可只跑到某个阶段。
 细节参考：`references/pku3b.md`（pku3b 的部署、登录、缓存与回放命令）、`references/pipeline-parameters.md`（参数/目录/操作细节）、`references/transcript-pipeline.md`（转写核查/分类/整理/存疑）、`references/deocclusion.md`（去遮挡）。
 
 ## 约定（环境变量；未设置时脚本使用当前目录下的相对默认值）
@@ -15,7 +15,7 @@ description: 从北大教学网课程回放（pku3b video）全流程整理课�
 |---|---|---|
 | `REPLAY_DIR` | `./replays` | 回放 mp4 目录（文件名需含 `YYYY-MM-DD`；也可显式设为 `$REPLAY_DIR`） |
 | `WORK_DIR` | `./work` | 中间产物（`lectures/<date>/{transcript.*,frames/}`、`audio/`、`occ_frames/`） |
-| `OUT_DIR` | `./outputs` | 产物（`板书/`、`板书_精编/`、`去遮挡/`、`transcript_check/`、`transcript_class/`、PDF） |
+| `OUT_DIR` | `./outputs` | 产物（`板书/`、`板书_精编/`、`板书_分块/`、`去遮挡/`、`transcript_check/`、`transcript_class/`、PDF） |
 | `CHROME_PATH` | （未设置时在 PATH 中查找 chrome/chromium） | PDF 渲染用的浏览器可执行文件 |
 | `PKU3B` | `pku3b`（PATH 中） | 带 `video` 子命令的 pku3b（部署/登录/缓存/用法见 `references/pku3b.md`） |
 | `ASR_PY` / `HF_HOME` | （自备独立 venv 的 python）/（模型缓存目录） | 转写/重听环境与模型缓存（large-v3-turbo）；GPU（CUDA）或纯 CPU 均可 |
@@ -131,15 +131,27 @@ node scripts/board_index.js      # 各讲 index.md 与 板书/总览.md
 - **核验（宁严勿松）**：逐张比 `orig/` 与当前精编图 `r_*`：无人物残留 + 内容同一时刻一致（不缺字/不多字/无 ghosting/不错位，且符合 index 描述）；对齐后残差（允许 1 px；推拉板整体小幅位移（数 px）且内容一致可 △）+ 新增/缺失笔画簇 + 目视；`✔` 保留 / `△` 保留但注瑕疵 / `✘` 回滚 `cp orig/<file> 板书_精编/<date>/<file>`（`cmp` 校验）。每讲 `check.md`，汇总 `去遮挡/总览.md`。
 - 未替换/跳过的精编图保持原样；去遮挡缓存 `WORK_DIR/occ_frames/` 可删；**改精编图后必须重跑 PDF**。详见 `references/deocclusion.md`。
 
-## Stage 9 · 纯图片 PDF + 归档
+## Stage 9 · 按实际黑板块数分块（`scripts/block_split.js`）
+
+**块数与各块边界以该讲实际回放画面为准**：先通览关键帧联系表/回放画面，确认黑板在实际视频中由几块板面组成、每块边界在哪（每讲可不同：单整板、左右分栏、上下推拉、多块拼接等）；**不预设固定块数/网格**。
+
+- 把该讲实际块布局写入 `$OUT_DIR/板书_精编/<date>/blocks.json`：
+  ```json
+  {"blocks":[{"id":"B1","box":[0,0,0.5,1]},{"id":"B2","box":[0.5,0,1,1]}]}
+  ```
+  `box=[x,y,w,h]` 为相对每张精编整板图的归一化坐标（0–1）；实际为规则网格时也可写 `{"cols":C,"rows":R}`；单块整板讲次可不写（默认整板作为 1 块 `B1`）。
+- 运行 `node scripts/block_split.js <date> [layout.json]`：按实际块数把每张精编图裁成对应块（`$OUT_DIR/板书_分块/<date>/<label>__<block>_<time>.jpg` + `manifest.json`）；逐块核对无漏块/重块、块号/时间与 index 一致；单块整板讲次保持整板。
+- 分块只按实际黑板结构裁切，不改动内容；后续 PDF 以分块图为单元（每页 2 张）。
+
+## Stage 10 · 纯图片 PDF + 归档
 
 ```bash
 cd <pdfgen dir> && npm init -y && npm i puppeteer-core   # 只需一次
 node scripts/build_img_pdf.js [out.pdf]
 ```
-- 读 `$OUT_DIR/板书_精编/<date>/` 下的 `r_*.jpg`、`s_*.jpg`（按讲次日期升序、时间升序）→ HTML：A4 横向 297×210 mm，`.pg` 每页 flex 竖排 2 图（宽 287 mm、超高按 200 mm 等比缩），边距 5 mm/间距 2.5 mm，`break-after:page`；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；无任何文字/封面/目录/页码。
+- 读 `$OUT_DIR/板书_分块/<date>/`（若该讲已按实际块数分块）否则读 `$OUT_DIR/板书_精编/<date>/` 下的 `r_*.jpg`、`s_*.jpg`（按讲次日期升序、时间升序）→ HTML：A4 横向 297×210 mm，`.pg` 每页 flex 竖排 2 图（宽 287 mm、超高按 200 mm 等比缩），边距 5 mm/间距 2.5 mm，`break-after:page`；`page.pdf({format:'A4', landscape:true, printBackground:true, displayHeaderFooter:false, margin:0, preferCSSPageSize:true})`；无任何文字/封面/目录/页码。
 - 校验：`/Type /Page`=页数、`/Subtype /Image`=图片数、`MediaBox [0 0 841.92 594.96]`、`pdftotext … | tr -d '[:space:]\f' | wc -c`=0；带图注版另存 `_带图注.pdf`（纵向，封面+目录+分讲分节+每图 时间/内容 图注，`displayHeaderFooter:true` + pageNumber/totalPages）。
-- **修改任何精编图（去遮挡/回滚）或 manifest 后必须重建并复验**；同步更新 `总览.md`、`板书_精编/总览.md` 统计。
+- **修改任何精编图/分块图（去遮挡/回滚/分块）或 manifest 后必须重建并复验**；同步更新 `总览.md`、`板书_精编/总览.md`、`板书_分块/总览.md` 统计。
 - 归档：整理版文稿可移入笔记库（见 Stage 4）；板书 PDF 保持 `OUT_DIR/` 下；必要时在总览中记录归档位置。
 
 ## 常见坑速查
@@ -152,6 +164,7 @@ node scripts/build_img_pdf.js [out.pdf]
 - **幻觉/误听**：明显重复、无意义或脱离上下文的幻觉句直接删或按上下文修；同音/近音误听以板书、笔记、术语表与上下文为准；低密度长段多为课间/思考静默。
 - **整理版/存疑**：一行对应一段并保留 `[ts]`；改 part 必重跑 assemble；替换行要同时在 `课程讲解_整理版.md` 与对应 `parts` 文件中做整行替换；先备份；`〔?〕` 清零前不要交付。
 - **去遮挡**：窗口内容必须一致（换板/擦改/长窗口 → 后一状态或丢字）；`ghost_frac` 仅参考；逐张目视+对齐残差；有疑点回滚 `orig/`；改精编图后重建 PDF。
+- **分块**：块数与块边界按**实际回放中的黑板块数**确定（每讲可能不同，见 Stage 9 `blocks.json`），不要套用固定行列；单块整板不切分；改分块布局后重跑 `block_split.js` 并重建 PDF。
 - **ffmpeg 滤镜/引号**：命令行转义复杂时改用简单滤镜（如 `drawgrid`）或把命令写入脚本文件。
 - **无 GPU**：全流程可纯 CPU 跑（转写/重听用 faster-whisper `--device cpu --compute int8`，不装 nvidia/CUDA 依赖、不加 `--batched`）；先 `--max-seconds 60` 试速，必要时减小模型或只转重点讲次。
 - **批处理**：联系表通览→疑点读原图；「拿不准包含就都留、拿不准裁剪切字就回退」；每批立即写盘；改动后跑程序校验（数量守恒、txt↔json↔srt、PDF 计数）；`occ_frames` 等缓存跑完即删。
@@ -167,7 +180,8 @@ node scripts/build_img_pdf.js [out.pdf]
 - `scripts/tightcrop.js`, `scripts/sheet_from.js` — 内容紧裁 / 联系表
 - `scripts/gaps.js`, `scripts/grab_board.js` — 覆盖审计采样点 / 从原视频取黑板区帧
 - `scripts/deocc.py` — **时域中值去遮挡**（Stage 8 可选，读写精编整板图）
-- `scripts/build_img_pdf.js` — 横向纯图片 PDF（A4 landscape，2 图/页，读精编整板图）
+- `scripts/block_split.js` — **按实际回放中的黑板块数分块**（Stage 9，读取每讲 `blocks.json` 布局）
+- `scripts/build_img_pdf.js` — 横向纯图片 PDF（A4 landscape，2 图/页，优先读分块图）
 - `references/pku3b.md` — pku3b 部署（cargo/官方脚本/release、完整版 ffmpeg）、`init`/OTP/配置/缓存、`video list|download` 用法、FAQ
 - `references/pipeline-parameters.md` — 参数表、目录布局、环境坑
 - `references/transcript-pipeline.md` — 转写核查/重听回填、6 类分类、课程讲解整理版、`〔?〕` 存疑处理流程
