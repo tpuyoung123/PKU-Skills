@@ -10,4 +10,6 @@
 
 ## 使用方式
 
-将对应 skill 文件夹复制到 `~/.qoder-cn/skills/` 即可使用。
+把下面这段提示词发给你的 AI agent，让它自动部署本仓库中的 skill：
+
+> 请部署本仓库（https://github.com/tpuyoung123/PKU-Skills）中的 `exam2tex` skill：克隆仓库后，将 `exam2tex/` 目录安装到你的 skills 目录，安装 `exam2tex/scripts/requirements.txt` 中的 Python 依赖，确认 `xelatex`（TeX Live + ctex）可用，并验证能正常读取 `exam2tex/SKILL.md` 及其脚本后，告知我部署结果。
